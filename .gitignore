@@ -11,3 +11,6 @@ dist/
 
 # macOS
 .DS_Store
+
+# Nexus upload copy (local only)
+nexus/
