@@ -1,0 +1,13 @@
+# .NET 构建产物
+bin/
+obj/
+
+# 本地打包 / 暂存产物
+dist/
+
+# IDE / 编辑器
+.vs/
+*.user
+
+# macOS
+.DS_Store

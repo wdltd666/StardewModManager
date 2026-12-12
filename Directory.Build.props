@@ -1,0 +1,53 @@
+<Project>
+
+  <!--
+    游戏目录（HintPath 用）的解析顺序，前一个为空才看后一个：
+      1. 命令行 / 环境变量：dotnet build -p:StardewGameDir="..."
+         （MSBuild 属性名大小写不敏感，环境变量 STARDEW_GAME_DIR 也会被直接读到）
+      2. 按当前操作系统猜 Steam 默认安装位置
+    GOG / 自定义安装路径不同，请用 -p: 或 STARDEW_GAME_DIR 覆盖。
+  -->
+  <PropertyGroup>
+    <StardewGameDir Condition="'$(StardewGameDir)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">$(HOME)/Library/Application Support/Steam/steamapps/common/Stardew Valley/Contents/MacOS</StardewGameDir>
+    <StardewGameDir Condition="'$(StardewGameDir)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">$(ProgramFiles(x86))\Steam\steamapps\common\Stardew Valley</StardewGameDir>
+    <StardewGameDir Condition="'$(StardewGameDir)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">$(HOME)/.steam/steam/steamapps/common/Stardew Valley</StardewGameDir>
+    <GameDir>$(StardewGameDir)</GameDir>
+  </PropertyGroup>
+
+  <!--
+    作者与 UniqueID 只在这一处改：改完重新跑 build.sh / build.ps1，
+    dist 里的 manifest.json 会被自动替换（源 manifest.json 不动）。
+    UniqueID 是 SMAPI 识别模组的唯一键，发布后不要再改。
+  -->
+  <PropertyGroup>
+    <ModAuthor>wdltd</ModAuthor>
+    <ModUniqueId>wdltd.ModManager</ModUniqueId>
+  </PropertyGroup>
+
+  <!--
+    需要游戏程序集的项目在自己 csproj 里设 <RequiresStardewGameDir>true</RequiresStardewGameDir>。
+    目录不存在时在这里直接报一条中文错误，避免刷一屏找不到 dll 的 CS/MSB 错误。
+  -->
+  <Target Name="ValidateStardewGameDir"
+          BeforeTargets="BeforeBuild"
+          Condition="'$(RequiresStardewGameDir)' == 'true' and '$(DesignTimeBuild)' != 'true' and !Exists('$(StardewGameDir)')">
+    <Error Text="Build ERROR: 找不到星露谷目录（当前: $(StardewGameDir)）。请用 dotnet build -p:StardewGameDir=&quot;你的游戏目录&quot; 指定，或设置环境变量 STARDEW_GAME_DIR。macOS 一般是 .../Stardew Valley/Contents/MacOS，Windows 一般是 ...\Stardew Valley（GOG 版路径不同，用 -p: 覆盖）。" />
+  </Target>
+
+  <!-- 三个项目共用的编译口径 -->
+  <PropertyGroup>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <!-- 不生成 XML 文档，避免输出目录里多出无用文件 -->
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!--
+      SDV 1.6 跑在 .NET 6 上，目标框架只能是 net6.0；SDK 会报 NETSDK1138
+      「net6.0 已 EOL」——对被宿主进程加载的模组没有意义，关掉。
+    -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    终端测试壳：只引用 Core，不引用任何游戏 / SMAPI 程序集，
+    所以不进游戏就能验证扫描 / 依赖检查 / 启停逻辑。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>ModManager.Cli</AssemblyName>
+    <RootNamespace>ModManager.Cli</RootNamespace>
+    <Version>0.1.0</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!--
+      本机只装了 .NET 8 / 11 运行时（没有 6.0）。这个壳只在终端跑测试，
+      允许向上滚到已装运行时；游戏里的 ModManager 由 SMAPI 宿主加载，不受影响。
+    -->
+    <RollForward>LatestMajor</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Src/ModManager.Core/ModManager.Core.csproj" />
+  </ItemGroup>
+
+</Project>

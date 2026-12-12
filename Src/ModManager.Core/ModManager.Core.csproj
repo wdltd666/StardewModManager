@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    纯数据层：只做文件系统 + manifest 解析，不引用任何游戏 / SMAPI 程序集，
+    因此可以脱离游戏在终端（Tests/ModManager.Cli）里直接跑。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>ModManager.Core</AssemblyName>
+    <RootNamespace>ModManager.Core</RootNamespace>
+    <Version>0.4.5</Version>
+  </PropertyGroup>
+
+</Project>

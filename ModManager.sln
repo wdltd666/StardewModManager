@@ -1,0 +1,34 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ModManager.Core", "Src\ModManager.Core\ModManager.Core.csproj", "{47FF8D5A-E2D7-4FFA-A3C2-5BE97A766513}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ModManager", "Src\ModManager\ModManager.csproj", "{84F2E931-CD60-4245-9A53-925D45A4B79E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ModManager.Cli", "Tests\ModManager.Cli\ModManager.Cli.csproj", "{0FFE0E3C-2766-4535-BE11-98412F1C2F56}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{47FF8D5A-E2D7-4FFA-A3C2-5BE97A766513}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{47FF8D5A-E2D7-4FFA-A3C2-5BE97A766513}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{47FF8D5A-E2D7-4FFA-A3C2-5BE97A766513}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{47FF8D5A-E2D7-4FFA-A3C2-5BE97A766513}.Release|Any CPU.Build.0 = Release|Any CPU
+		{84F2E931-CD60-4245-9A53-925D45A4B79E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{84F2E931-CD60-4245-9A53-925D45A4B79E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{84F2E931-CD60-4245-9A53-925D45A4B79E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{84F2E931-CD60-4245-9A53-925D45A4B79E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0FFE0E3C-2766-4535-BE11-98412F1C2F56}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0FFE0E3C-2766-4535-BE11-98412F1C2F56}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0FFE0E3C-2766-4535-BE11-98412F1C2F56}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0FFE0E3C-2766-4535-BE11-98412F1C2F56}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

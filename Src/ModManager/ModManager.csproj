@@ -1,0 +1,56 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    SMAPI 入口项目。手写 HintPath 引用游戏 + SMAPI 程序集，不用 ModBuildConfig
+    模板包（那会改工程行为、还得装模板）。
+    发布物 = bin/Release/{ModManager.dll, ModManager.Core.dll, manifest.json}。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>ModManager</AssemblyName>
+    <RootNamespace>ModManager</RootNamespace>
+    <Version>0.4.5</Version>
+    <!-- 输出目录不叠 net6.0，方便 build.sh 直接取文件 -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- 让 Directory.Build.props 在游戏目录不存在时先报中文错误 -->
+    <RequiresStardewGameDir>true</RequiresStardewGameDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 游戏自带的程序集：只在编译期引用，不拷进输出目录（游戏进程里已经有了） -->
+    <Reference Include="Stardew Valley">
+      <HintPath>$(GameDir)/Stardew Valley.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="StardewModdingAPI">
+      <HintPath>$(GameDir)/StardewModdingAPI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- manifest 接口（IManifest / IManifestDependency）在 smapi-internal 里，编译期需要 -->
+    <Reference Include="SMAPI.Toolkit.CoreInterfaces">
+      <HintPath>$(GameDir)/smapi-internal/SMAPI.Toolkit.CoreInterfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="xTile">
+      <HintPath>$(GameDir)/xTile.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="MonoGame.Framework">
+      <HintPath>$(GameDir)/MonoGame.Framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ModManager.Core/ModManager.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- manifest.json 必须随构建进输出目录，否则拷走也加载不了 -->
+    <None Update="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="config.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- i18n/*.json 也要进输出目录，否则游戏里只剩 (no translation: key) -->
+    <None Update="i18n/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
