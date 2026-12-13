@@ -19,6 +19,13 @@
   "group.partial": "{{enabled}}/{{total}}",
   "group.failed": "Group toggle failed: {{error}}",
   "footer.pending": "{{count}} pending · apply next launch",
+  "footer.hotkeyHint": "click to change",
+  "footer.hotkey": "Hotkey: {{key}}",
+  "hotkey.capture": "Press a new key (single key; Cmd/Shift/Ctrl/Alt are ignored) · Esc cancels · Delete restores default",
+  "hotkey.cancelled": "Key change cancelled",
+  "hotkey.saved": "Hotkey set to {{key}} and saved to config.json",
+  "hotkey.savedConflict": "Hotkey set to {{key}} and saved to config.json; it is not an F-key, so it may clash with gameplay or another mod",
+  "notice.sessionLoaded": "Still running this session (assembly already loaded); it turns off after a restart",
   "empty.title": "No mods found in your Mods folder",
   "empty.missingDir": "(Mods folder not found)",
   "button.mod": "Mods",
@@ -55,5 +62,8 @@
   "log.orphan": "Skipping {{folder}}/{{name}}: no manifest.json",
   "log.toggleDone": "{{state}} {{name}} ({{uid}}) → {{path}}; changes apply next launch.",
   "log.groupFailed": "Group toggle failed: {{error}}",
-  "log.pendingRestart": "{{count}} changes apply next launch"
+  "log.pendingRestart": "{{count}} changes apply next launch",
+  "log.hotkeySaved": "Hotkey set to {{key}} (saved to config.json)",
+  "log.hotkeyInvalid": "OpenMenuKey \"{{key}}\" in config.json is not a valid key; using F9",
+  "log.configSaveError": "Failed to write config.json: {{message}}"
 }

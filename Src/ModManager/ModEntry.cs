@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -23,8 +23,12 @@ public sealed class ModEntry : Mod
 
     private const int DebugAutoOpenDelayTicks = 120; // 60 tick/秒 × 2 秒
 
+    /// <summary>默认打开菜单的键；config.json 里可以改，游戏内菜单也能改。</summary>
+    internal const SButton DefaultOpenKey = SButton.F9;
+
     private string _gameDir = string.Empty;
     private ModConfig _config = new();
+    private SButton _openKey = DefaultOpenKey;
     private bool _debugAutoOpened;
     private bool _startupDone;
     private string? _configError;
@@ -37,6 +41,9 @@ public sealed class ModEntry : Mod
 
     /// <summary>待重启项 = 下次启动会加载的集合 与 本次启动已加载集合 的对称差（未加载的模组不参与）。</summary>
     internal int PendingRestartCount => _lastScan is null ? 0 : CountPending(_lastScan.Mods);
+
+    /// <summary>当前生效的菜单快捷键（config.json 的 OpenMenuKey）。</summary>
+    internal SButton OpenKey => _openKey;
 
     private int CountPending(IEnumerable<ModRecord> mods)
     {
@@ -120,11 +127,67 @@ public sealed class ModEntry : Mod
     {
         _gameDir = ResolveGameDir();
         _config = LoadConfig();
+        _openKey = ParseKey(_config.OpenMenuKey);
 
         helper.Events.Display.RenderedActiveMenu += OnRenderedActiveMenu;
         helper.Events.Display.MenuChanged += OnMenuChanged;
         helper.Events.Input.ButtonPressed += OnButtonPressed;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
+    }
+
+    // ------------------------------------------------------------ 快捷键
+
+    /// <summary>把 config 里读到的字符串转成 SButton；解析不出来就回落默认键。</summary>
+    private SButton ParseKey(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return DefaultOpenKey;
+        }
+
+        if (Enum.TryParse<SButton>(text.Trim(), ignoreCase: true, out var key) && key != SButton.None)
+        {
+            return key;
+        }
+
+        Monitor.Log(Translate("log.hotkeyInvalid", new { key = text }), LogLevel.Warn);
+        return DefaultOpenKey;
+    }
+
+    /// <summary>修饰键和鼠标键不能当菜单键（按下去只为组合用，绑上会打架）。</summary>
+    internal static bool IsUsableOpenKey(SButton key)
+    {
+        var name = key.ToString();
+        if (name.StartsWith("Mouse", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // 菜单自己用掉的键也不许绑：否则按一下既关闭又当导航，行为说不清
+        return name is not ("LeftShift" or "RightShift" or "LeftControl" or "RightControl"
+            or "LeftAlt" or "RightAlt" or "LeftWindows" or "RightWindows"
+            or "None" or "Escape" or "Up" or "Down" or "W" or "S"
+            or "Enter" or "Space" or "Delete" or "Back");
+    }
+
+    /// <summary>游戏内改键：立刻生效、写回 config.json，并给菜单一行提示。</summary>
+    internal string SetOpenKey(SButton key)
+    {
+        _openKey = key;
+        _config.OpenMenuKey = key.ToString();
+        TrySaveConfig(_config);
+
+        Monitor.Log(Translate("log.hotkeySaved", new { key = key.ToString() }), LogLevel.Info);
+        return Translate("hotkey.saved", new { key = key.ToString() });
+    }
+
+    internal string ResetOpenKey() => SetOpenKey(DefaultOpenKey);
+
+    /// <summary>F 键之外的键多半会和游戏操作或其他模组撞车，只提醒、不阻止。</summary>
+    internal static bool LooksConflictFree(SButton key)
+    {
+        var name = key.ToString();
+        return name.Length >= 2 && name[0] == 'F' && int.TryParse(name[1..], out var n) && n is >= 1 and <= 24;
     }
 
     /// <summary>
@@ -174,18 +237,42 @@ public sealed class ModEntry : Mod
     private sealed class ModConfig
     {
         public bool DebugAutoOpen { get; set; }
+
+        public string? OpenMenuKey { get; set; }
     }
 
     private ModConfig LoadConfig()
     {
+        ModConfig config;
         try
         {
-            return Helper.Data.ReadJsonFile<ModConfig>("config.json") ?? new ModConfig();
+            config = Helper.Data.ReadJsonFile<ModConfig>("config.json") ?? new ModConfig();
         }
         catch (Exception ex)
         {
             _configError = ex.Message;
-            return new ModConfig();
+            config = new ModConfig();
+        }
+
+        // 老配置里没有这一项：补上默认值并写回，玩家打开 config.json 就能看到怎么改
+        if (string.IsNullOrWhiteSpace(config.OpenMenuKey))
+        {
+            config.OpenMenuKey = DefaultOpenKey.ToString();
+            TrySaveConfig(config);
+        }
+
+        return config;
+    }
+
+    private void TrySaveConfig(ModConfig config)
+    {
+        try
+        {
+            Helper.Data.WriteJsonFile("config.json", config);
+        }
+        catch (Exception ex)
+        {
+            Monitor.Log(Translate("log.configSaveError", new { message = ex.Message }), LogLevel.Warn);
         }
     }
 
@@ -276,6 +363,22 @@ public sealed class ModEntry : Mod
         // 游戏菜单打开时：键盘操作
         if (Game1.activeClickableMenu is ModMenu menu)
         {
+            // 改键模式：这一下按键归改键用，别的操作一律不响应
+            if (menu.AwaitingKey)
+            {
+                menu.HandleKeyCapture(e.Button);
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+
+            // 打开状态下再按同一个快捷键 = 关闭（与 Esc 并存）
+            if (e.Button == _openKey)
+            {
+                menu.CloseMenu();
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+
             switch (e.Button)
             {
                 case SButton.Up:
@@ -302,8 +405,8 @@ public sealed class ModEntry : Mod
             return;
         }
 
-        // F9：标题界面或游戏进行中（无其他菜单时）打开
-        if (e.Button != SButton.F9)
+        // 快捷键（默认 F9）：标题界面或游戏进行中（无其他菜单时）打开
+        if (e.Button != _openKey)
         {
             return;
         }
@@ -352,14 +455,23 @@ public sealed class ModEntry : Mod
 
     internal ScanResult? Rescan() => ScanNow();
 
-    internal bool ToggleMod(ModRecord mod, out string? error)
+    internal bool ToggleMod(ModRecord mod, out string? error, out string? notice)
     {
         error = null;
+        notice = null;
+
+        // 本次启动真的加载过它 → 停用只是把文件夹挪走，这一局它照常跑，得说清楚
+        var loadedThisSession = mod.Enabled && IsLoadedThisSession(mod);
         var result = mod.Enabled ? ModToggler.Disable(mod) : ModToggler.Enable(mod);
         if (!result.Success)
         {
             error = result.Error;
             return false;
+        }
+
+        if (!result.Enabled && loadedThisSession)
+        {
+            notice = Translate("notice.sessionLoaded");
         }
 
         Monitor.Log(
@@ -373,6 +485,12 @@ public sealed class ModEntry : Mod
             LogLevel.Info);
         return true;
     }
+
+    private bool IsLoadedThisSession(ModRecord mod)
+        => _baselineLoaded.Contains(IdentityOf(mod.UniqueId, mod.RelPath));
+
+    internal bool AnyLoadedThisSession(IEnumerable<ModRecord> mods)
+        => mods.Any(m => m.Enabled && !m.NotLoaded && IsLoadedThisSession(m));
 
     private static string TogglePath(bool enabled, string relPath)
         => $"{(enabled ? ModScanner.ModsDirName : ModScanner.DisabledDirName)}/{relPath}";
@@ -752,5 +870,10 @@ public sealed class ModEntry : Mod
                 folder = matches[0].FolderName,
             }),
             LogLevel.Info);
+
+        if (!enable && IsLoadedThisSession(matches[0]))
+        {
+            Monitor.Log(Translate("notice.sessionLoaded"), LogLevel.Info);
+        }
     }
 }

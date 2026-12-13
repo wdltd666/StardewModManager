@@ -19,6 +19,13 @@
   "group.partial": "{{enabled}}/{{total}}",
   "group.failed": "整组启停失败：{{error}}",
   "footer.pending": "有 {{count}} 项改动，重启游戏后生效",
+  "footer.hotkeyHint": "点击改键",
+  "footer.hotkey": "快捷键：{{key}}",
+  "hotkey.capture": "按一个新按键（单个键，Cmd/Shift/Ctrl/Alt 不算）· Esc 取消 · Delete 恢复默认",
+  "hotkey.cancelled": "已取消改键",
+  "hotkey.saved": "快捷键已改为 {{key}}，已写入 config.json",
+  "hotkey.savedConflict": "快捷键已改为 {{key}}，已写入 config.json；它不是 F 键，可能和游戏操作或其他模组撞车",
+  "notice.sessionLoaded": "本局它仍会运行（程序集已加载），重启游戏后才会真正停用",
   "empty.title": "Mods 目录里还没有模组",
   "empty.missingDir": "(未找到 Mods 目录)",
   "button.mod": "模组",
@@ -55,5 +62,8 @@
   "log.orphan": "{{folder}}/{{name}} 没有 manifest.json，已跳过",
   "log.toggleDone": "已{{state}} {{name}} ({{uid}}) → {{path}}，重启游戏后生效",
   "log.groupFailed": "整组启停失败：{{error}}",
-  "log.pendingRestart": "有 {{count}} 项改动，重启游戏后生效"
+  "log.pendingRestart": "有 {{count}} 项改动，重启游戏后生效",
+  "log.hotkeySaved": "快捷键已改为 {{key}}（写入 config.json）",
+  "log.hotkeyInvalid": "config.json 里的 OpenMenuKey「{{key}}」无效，改用 F9",
+  "log.configSaveError": "写回 config.json 失败: {{message}}"
 }

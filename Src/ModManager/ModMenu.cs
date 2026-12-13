@@ -1,9 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ModManager.Core;
+using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Menus;
 
@@ -39,6 +40,7 @@ public sealed class ModMenu : IClickableMenu
 
     // 60 tick/秒 × 3 秒
     private const int ErrorErrorFrames = 180;
+    private const int NoticeFrames = 360; // 6 秒：整句提示给人留出读完的时间
 
     private readonly ModEntry _owner;
     private readonly bool _returnToTitle;
@@ -54,6 +56,10 @@ public sealed class ModMenu : IClickableMenu
     private int _hoverRow = -1;
     private string? _error;
     private int _errorFramesLeft;
+    private string? _notice;
+    private int _noticeFramesLeft;
+    private Color _noticeColor = Color.Gray;
+    private bool _awaitingKey;
 
     public ModMenu(ModEntry owner, ScanResult? scan, bool returnToTitle)
         : base(CalcX(), CalcY(), CalcWidth(), CalcHeight(), showUpperRightCloseButton: false)
@@ -154,6 +160,21 @@ public sealed class ModMenu : IClickableMenu
     private Rectangle CloseRect => new(xPositionOnScreen + width - 64, yPositionOnScreen + 16, 40, 40);
 
     private Rectangle ListRect => new(ContentLeft - 8, ListTop, ContentRight - ContentLeft + 16, ListBottom - ListTop);
+
+    private int FooterY => yPositionOnScreen + height - 58;
+
+    /// <summary>底部左侧的「快捷键：F9 › 点击改键」按钮，点一下进入改键。</summary>
+    private Rectangle HotkeyRect()
+    {
+        var label = _owner.Translate("footer.hotkey", new { key = _owner.OpenKey.ToString() });
+        var hint = _owner.Translate("footer.hotkeyHint");
+        var size = Game1.smallFont.MeasureString(label);
+        var hintSize = Game1.smallFont.MeasureString(hint);
+        var width = HotkeyArrowWidth + (int)size.X + 6 + (int)hintSize.X + 12;
+        return new Rectangle(ContentLeft - 6, FooterY + 6, width, 32);
+    }
+
+    private const int HotkeyArrowWidth = 14;
 
     /// <summary>从 <paramref name="scroll"/> 起能完整放进列表区的行数。</summary>
     private int VisibleRowCount(int scroll)
@@ -301,9 +322,22 @@ public sealed class ModMenu : IClickableMenu
 
     public override void receiveLeftClick(int x, int y, bool playSound = true)
     {
+        // 改键等待中：点哪儿都算取消，避免顺手把模组开关了
+        if (_awaitingKey)
+        {
+            CancelKeyCapture();
+            return;
+        }
+
         if (CloseRect.Contains(x, y))
         {
             CloseMenu();
+            return;
+        }
+
+        if (HotkeyRect().Contains(x, y))
+        {
+            StartKeyCapture();
             return;
         }
 
@@ -329,6 +363,11 @@ public sealed class ModMenu : IClickableMenu
         if (_errorFramesLeft > 0)
         {
             _errorFramesLeft--;
+        }
+
+        if (_noticeFramesLeft > 0)
+        {
+            _noticeFramesLeft--;
         }
 
         // 滚轮：自己比对鼠标状态的累计值（120 = 一格），每格滚 3 行。
@@ -374,6 +413,75 @@ public sealed class ModMenu : IClickableMenu
         {
             ActivateRow(_selected);
         }
+    }
+
+    // ------------------------------------------------------------ 改键
+
+    internal bool AwaitingKey => _awaitingKey;
+
+    private void StartKeyCapture()
+    {
+        Game1.playSound("smallSelect");
+        _awaitingKey = true;
+        _error = null;
+        _errorFramesLeft = 0;
+        ShowNotice(_owner.Translate("hotkey.capture"), Color.Wheat);
+    }
+
+    private void CancelKeyCapture()
+    {
+        if (!_awaitingKey)
+        {
+            return;
+        }
+
+        _awaitingKey = false;
+        ShowNotice(_owner.Translate("hotkey.cancelled"), Color.Gray);
+    }
+
+    /// <summary>改键模式下收到的按键：Esc 取消、Delete 恢复默认、修饰键忽略、其余立即生效。</summary>
+    internal void HandleKeyCapture(SButton key)
+    {
+        if (!_awaitingKey)
+        {
+            return;
+        }
+
+        if (key == SButton.Escape)
+        {
+            Game1.playSound("bigDeSelect");
+            CancelKeyCapture();
+            return;
+        }
+
+        if (key is SButton.Delete or SButton.Back)
+        {
+            _awaitingKey = false;
+            Game1.playSound("drumkit6");
+            ShowNotice(_owner.ResetOpenKey(), Color.DarkOrange);
+            return;
+        }
+
+        if (!ModEntry.IsUsableOpenKey(key))
+        {
+            return;
+        }
+
+        _awaitingKey = false;
+        _owner.SetOpenKey(key);
+        Game1.playSound("drumkit6");
+        ShowNotice(
+            ModEntry.LooksConflictFree(key)
+                ? _owner.Translate("hotkey.saved", new { key = key.ToString() })
+                : _owner.Translate("hotkey.savedConflict", new { key = key.ToString() }),
+            Color.DarkOrange);
+    }
+
+    private void ShowNotice(string text, Color color)
+    {
+        _notice = text;
+        _noticeFramesLeft = NoticeFrames;
+        _noticeColor = color;
     }
 
     internal void CloseMenu()
@@ -432,7 +540,7 @@ public sealed class ModMenu : IClickableMenu
         }
 
         var uniqueId = mod.UniqueId;
-        if (!_owner.ToggleMod(mod, out var error))
+        if (!_owner.ToggleMod(mod, out var error, out var notice))
         {
             Game1.playSound("cancel");
             _error = error ?? _owner.Translate("error.operationFailed");
@@ -443,6 +551,10 @@ public sealed class ModMenu : IClickableMenu
         Game1.playSound("drumkit6");
         _error = null;
         _errorFramesLeft = 0;
+        if (!string.IsNullOrEmpty(notice))
+        {
+            ShowNotice(notice!, Color.DarkOrange);
+        }
         RescanAndSelect(null, uniqueId);
     }
 
@@ -450,6 +562,7 @@ public sealed class ModMenu : IClickableMenu
     {
         var groupKey = group.Key;
         var actionable = group.Members.Where(m => !m.NotLoaded).ToList();
+        var disabling = group.State == GroupState.All;
         if (actionable.Count == 0)
         {
             Game1.playSound("cancel");
@@ -471,6 +584,10 @@ public sealed class ModMenu : IClickableMenu
         Game1.playSound("drumkit6");
         _error = null;
         _errorFramesLeft = 0;
+        if (disabling && _owner.AnyLoadedThisSession(actionable))
+        {
+            ShowNotice(_owner.Translate("notice.sessionLoaded"), Color.DarkOrange);
+        }
         RescanAndSelect(groupKey, null);
     }
 
@@ -780,10 +897,10 @@ public sealed class ModMenu : IClickableMenu
         b.Draw(Game1.staminaRect, new Rectangle(trackX, thumbY, ScrollBarWidth, thumbHeight), Color.Wheat);
     }
 
-    /// <summary>底部只保留右侧的改动/失败提示；操作说明见 README。</summary>
+    /// <summary>底部左侧是快捷键入口，右侧是改动/失败提示；操作说明见 README。</summary>
     private void DrawFooter(SpriteBatch b)
     {
-        var footerY = yPositionOnScreen + height - 58;
+        DrawHotkey(b);
 
         string? right = null;
         var rightColor = Color.Gray;
@@ -791,6 +908,16 @@ public sealed class ModMenu : IClickableMenu
         {
             right = _error;
             rightColor = Color.DarkRed;
+        }
+        else if (_awaitingKey)
+        {
+            right = _owner.Translate("hotkey.capture");
+            rightColor = Color.Wheat;
+        }
+        else if (_notice is not null && _noticeFramesLeft > 0)
+        {
+            right = _notice;
+            rightColor = _noticeColor;
         }
         else if (_owner.PendingRestartCount > 0)
         {
@@ -803,14 +930,55 @@ public sealed class ModMenu : IClickableMenu
             return;
         }
 
-        var rightText = Fit(Game1.smallFont, right!, ContentRight - ContentLeft);
+        // 给左边的快捷键入口留位置，窄窗口下两边不压字
+        var rightLimit = Math.Max(120, ContentRight - HotkeyRect().Right - 24);
+        var rightText = Fit(Game1.smallFont, right!, rightLimit);
         var rightSize = Game1.smallFont.MeasureString(rightText);
         Utility.drawTextWithShadow(
             b,
             rightText,
             Game1.smallFont,
-            new Vector2(ContentRight - rightSize.X, footerY + 12),
+            new Vector2(ContentRight - rightSize.X, FooterY + 12),
             rightColor);
+    }
+
+    private void DrawHotkey(SpriteBatch b)
+    {
+        var rect = HotkeyRect();
+        var hovered = rect.Contains(Game1.getMouseX(), Game1.getMouseY());
+        if (hovered || _awaitingKey)
+        {
+            b.Draw(Game1.staminaRect, rect, (hovered ? Color.Wheat : Color.Wheat * 0.5f) * 0.35f);
+        }
+
+        var label = _owner.Translate("footer.hotkey", new { key = _owner.OpenKey.ToString() });
+        var hint = _owner.Translate("footer.hotkeyHint");
+        var active = hovered || _awaitingKey;
+        var color = active ? Game1.textColor : Color.Gray;
+
+        // 小箭头：提示这一行可以点。
+        var arrowCenter = new Vector2(rect.X + 6 + HotkeyArrowWidth / 2f, FooterY + 22);
+        var arrowColor = active ? Game1.textColor : Color.Gray * 0.9f;
+        DrawLine(b, arrowCenter + new Vector2(-3, -5), arrowCenter + new Vector2(2, 0), arrowColor, 2f);
+        DrawLine(b, arrowCenter + new Vector2(2, 0), arrowCenter + new Vector2(-3, 5), arrowColor, 2f);
+
+        Utility.drawTextWithShadow(
+            b,
+            label,
+            Game1.smallFont,
+            new Vector2(rect.X + 6 + HotkeyArrowWidth, FooterY + 12),
+            color);
+
+        if (!_awaitingKey)
+        {
+            var labelWidth = Game1.smallFont.MeasureString(label).X;
+            Utility.drawTextWithShadow(
+                b,
+                hint,
+                Game1.smallFont,
+                new Vector2(rect.X + 6 + HotkeyArrowWidth + labelWidth + 6, FooterY + 12),
+                active ? Game1.textColor * 0.85f : Color.Gray * 0.8f);
+        }
     }
 
     private void DrawEmpty(SpriteBatch b)
