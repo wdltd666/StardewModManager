@@ -9,7 +9,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>ModManager</AssemblyName>
     <RootNamespace>ModManager</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
     <!-- 输出目录不叠 net6.0，方便 build.sh 直接取文件 -->
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- 让 Directory.Build.props 在游戏目录不存在时先报中文错误 -->

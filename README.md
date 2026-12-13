@@ -1,6 +1,6 @@
 # Mod Manager（星露谷游戏内模组管理器）
 
-SMAPI 模组：数据层 + **游戏内管理菜单** + SMAPI 入口和控制台命令。当前版本 1.0.1。
+SMAPI 模组：数据层 + **游戏内管理菜单** + SMAPI 入口和控制台命令。当前版本 1.1.0。
 
 游戏里可以直接列表查看所有模组、逐条启用/停用，改动在**下次启动游戏**时生效。
 
@@ -224,6 +224,17 @@ Windows 把 `GAME` 换成 `%ProgramFiles(x86)%\Steam\steamapps\common\Stardew Va
 |---|---|---|
 | `i18n/default.json` | 英文 | 默认语言，其它语言缺 key 时都回退到这里 |
 | `i18n/zh.json` | 简体中文 | 游戏选 `zh-CN` 时按 `zh-CN` → `zh` → `default` 回退，所以只需要 `zh.json` |
+| `i18n/de.json` | 德语 | SMAPI locale `de` |
+| `i18n/es.json` | 西班牙语 | SMAPI locale `es` |
+| `i18n/fr.json` | 法语 | SMAPI locale `fr` |
+| `i18n/hu.json` | 匈牙利语 | SMAPI locale `hu` |
+| `i18n/it.json` | 意大利语 | SMAPI locale `it` |
+| `i18n/ja.json` | 日语 | SMAPI locale `ja` |
+| `i18n/ko.json` | 韩语 | SMAPI locale `ko` |
+| `i18n/pt.json` | 葡萄牙语 | SMAPI locale `pt` |
+| `i18n/ru.json` | 俄语 | SMAPI locale `ru` |
+| `i18n/tr.json` | 土耳其语 | SMAPI locale `tr` |
+| `i18n/uk.json` | 乌克兰语 | SMAPI locale `uk` |
 
 **加一门新语言**：复制 `i18n/default.json`，按 SMAPI 的 locale 改名（如 `fr.json`、`de.json`、`ru.json`），
 逐条翻译后放进 `Mods/ModManager/i18n/`。注意：
@@ -293,6 +304,10 @@ cd mod
    （Python 版无此项）。它只进 `Problems`，不改变状态，避免与 Python 的状态口径冲突。
 
 ## 更新记录
+
+### 1.1.0
+
+- **支持全部 SMAPI 语言**：在 `default`（英文）与 `zh`（简体）之外，补齐 `de / es / fr / hu / it / ja / ko / pt / ru / tr / uk`，共 13 套文案，64 个 key 全量对齐、`{{placeholder}}` 逐条校验。语言跟随游戏设置，缺 key 仍回退英文。
 
 ### 1.0.1
 
