@@ -38,6 +38,7 @@ cp Src/ModManager/bin/Release/ModManager.Core.dll "$DIST/"
 # 调试开关：默认 {"DebugAutoOpen": false}，验收时临时改成 true
 cp Src/ModManager/config.json "$DIST/"
 # i18n 文案：SMAPI 从模组目录的 i18n/ 读取，缺了整个界面会变成 (no translation: key)
+rm -rf "$DIST/i18n"
 mkdir -p "$DIST/i18n"
 cp Src/ModManager/i18n/*.json "$DIST/i18n/"
 

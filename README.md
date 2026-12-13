@@ -234,7 +234,6 @@ Windows 把 `GAME` 换成 `%ProgramFiles(x86)%\Steam\steamapps\common\Stardew Va
 | `i18n/pt.json` | 葡萄牙语 | SMAPI locale `pt` |
 | `i18n/ru.json` | 俄语 | SMAPI locale `ru` |
 | `i18n/tr.json` | 土耳其语 | SMAPI locale `tr` |
-| `i18n/uk.json` | 乌克兰语 | SMAPI locale `uk` |
 
 **加一门新语言**：复制 `i18n/default.json`，按 SMAPI 的 locale 改名（如 `fr.json`、`de.json`、`ru.json`），
 逐条翻译后放进 `Mods/ModManager/i18n/`。注意：
@@ -307,7 +306,7 @@ cd mod
 
 ### 1.1.0
 
-- **支持全部 SMAPI 语言**：在 `default`（英文）与 `zh`（简体）之外，补齐 `de / es / fr / hu / it / ja / ko / pt / ru / tr / uk`，共 13 套文案，64 个 key 全量对齐、`{{placeholder}}` 逐条校验。语言跟随游戏设置，缺 key 仍回退英文。
+- **支持全部 SMAPI 语言**：在 `default`（英文）与 `zh`（简体）之外，补齐 `de / es / fr / hu / it / ja / ko / pt / ru / tr`，共 12 套文案（与游戏自带的语言列表一一对应），64 个 key 全量对齐、`{{placeholder}}` 逐条校验。语言跟随游戏设置，缺 key 仍回退英文。
 
 ### 1.0.1
 
