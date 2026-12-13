@@ -31,8 +31,8 @@
 | **Category** | `Modding Tools`（Nexus 分类树：Stardew Valley → Mods → Modding Tools） |
 | **Tags** | `Utility`、`User Interface`、`English`、`Chinese` |
 | **Requirements** | `SMAPI 4.0.0 or later`；游戏版本 `1.6+`（当前实测 1.6.x） |
-| **Version** | 与 `manifest.json` 的 `Version` 一致（当前 `0.5.0`） |
-| **Filename** | `ModManager-0.5.0.zip`（`scripts/package.sh` 的产物，直接上传） |
+| **Version** | 与 `manifest.json` 的 `Version` 一致（当前 `1.0.1`） |
+| **Filename** | `ModManager-1.0.1.zip`（`scripts/package.sh` 的产物，直接上传） |
 
 ### 包内容
 
@@ -120,8 +120,8 @@ Nexus 首图建议 **1280×720**（16:9），内容：游戏内菜单打开、�
 
 ### Release
 
-- Tag：`v0.5.0`（与 manifest `Version` 一致）
-- Release 附件：**只上传 `dist/ModManager-0.5.0.zip`**，不要再套一层 zip 或附源码包
+- Tag：`v1.0.1`（与 manifest `Version` 一致）
+- Release 附件：**只上传 `dist/ModManager-1.0.1.zip`**，不要再套一层 zip 或附源码包
 - Release notes：至少写清「新增 / 修复 / 破坏性变更」；UniqueID 变更必须单独标红
 
 `.gitignore` 已经排除 `bin/`、`obj/`、`dist/`，别把构建产物提交进仓库。

@@ -1,7 +1,7 @@
 {
   "Name": "Mod Manager",
   "Author": "wdltd",
-  "Version": "0.5.0",
+  "Version": "1.0.1",
   "Description": "See and toggle your installed Stardew Valley mods from inside the game (no restart needed to browse, changes apply on next launch). 游戏内查看、启用或停用已安装的模组，改动在下次启动生效。",
   "UniqueID": "wdltd.ModManager",
   "EntryDll": "ModManager.dll",
