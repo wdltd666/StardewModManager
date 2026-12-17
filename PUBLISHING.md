@@ -216,3 +216,20 @@ SMAPI 收录本身**不要求** UpdateKeys；没有它也能被收录，只是�
       `Description` 英文在前，`Version` = `2.0.0`，`UpdateKeys` = `Nexus:56906`。
 - [ ] **README 截图更新**：`README.md` 里的界面截图与当前版本一致。
 - [ ] **Nexus 首图**：1280×720，能看清三种状态徽标。
+
+---
+
+## 7. 自动上传（Nexus Upload API v3）
+
+- **前提**：模组作者账号的 Personal API Key（Nexus → 设置 → API 密钥 → 页面最底部的「个人 API 密钥」）。
+  只放本机 `~/.config/nexus_api_key`（`chmod 600`），**不要写进仓库、脚本或 zip**；也可以用环境变量 `NEXUS_API_KEY` 临时传入。
+- **脚本**：`scripts/nexus_upload.py`，只调 `https://api.nexusmods.com/v3`，key 走 `apikey` 请求头，**不会发给预签名上传地址**。
+  - 查现有文件条目：`python3 scripts/nexus_upload.py inspect`
+    （游戏固定 `stardewvalley`、页面固定 `56906`；返回 v3 mod id 与 `mod_files[].id`）
+  - 发版上传：
+    `python3 scripts/nexus_upload.py upload --file dist/ModManager-<ver>.zip --file-id 8585121 --version <ver> --name "ModManager <ver>" --description "<≤255 字符>" --changelog-file nexus/changelog-<ver>.txt`
+- **流程**：`POST /v3/uploads` → PUT 到 presigned URL → `POST /v3/uploads/{id}/finalise` → 轮询 `state=available`
+  → `POST /v3/mod-files/{file_id}/versions`（`update_mod_version: true` 同时更新模组页版本号）
+  → `POST /v3/mods/{mod_id}/changelogs`（**追加**，重复调用会多一条，只调一次）。
+- 上传后 `security_scan_status` 先是 `unverified`，扫描通过变 `cleared`；到页面上确认一下。
+- 仅支持 zip ≤ 100 MiB（更大的要走 multipart，脚本未实现）。
