@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
 using ModManager.Core;
 using StardewModdingAPI;
@@ -39,11 +40,147 @@ public sealed class ModEntry : Mod
     private bool _baselineCaptured;
     private ScanResult? _lastScan;
 
+    // ---- 更新检查：结果按「UniqueID + 版本」缓存，同一份结果不重复请求 ----
+    private readonly Dictionary<string, ModUpdateInfo> _updateCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<PendingUpdateCheck> _pendingUpdateChecks = new();
+    private int _updateRevision;
+
+    private sealed class PendingUpdateCheck
+    {
+        public Task<Dictionary<string, ModUpdateInfo>> Task { get; init; } = null!;
+
+        public List<(string Key, string UniqueId)> Mods { get; init; } = new();
+    }
+
     /// <summary>待重启项 = 下次启动会加载的集合 与 本次启动已加载集合 的对称差（未加载的模组不参与）。</summary>
     internal int PendingRestartCount => _lastScan is null ? 0 : CountPending(_lastScan.Mods);
 
     /// <summary>当前生效的菜单快捷键（config.json 的 OpenMenuKey）。</summary>
     internal SButton OpenKey => _openKey;
+
+    /// <summary>更新检查结果（只读视图，由 OnUpdateTicked 在主线程写入）。</summary>
+    internal IReadOnlyDictionary<string, ModUpdateInfo> UpdateCache => _updateCache;
+
+    /// <summary>结果或待查状态变化时 +1，界面据此刷新。</summary>
+    internal int UpdateRevision => _updateRevision;
+
+    /// <summary>缓存键：UniqueID + 版本号，重扫后版本没变就能复用。</summary>
+    internal static string UpdateCacheKey(ModRecord mod)
+    {
+        var uid = string.IsNullOrWhiteSpace(mod.UniqueId) ? "path:" + mod.RelPath : mod.UniqueId;
+        return uid + "@" + (mod.Version ?? string.Empty).Trim();
+    }
+
+    /// <summary>这个模组的检查是否正排队/在跑。</summary>
+    internal bool IsUpdatePending(ModRecord mod)
+    {
+        var key = UpdateCacheKey(mod);
+        return _pendingUpdateChecks.Any(p => p.Mods.Any(m => string.Equals(m.Key, key, StringComparison.Ordinal)));
+    }
+
+    /// <summary>
+    /// 菜单打开/重扫后调用：给还没查过（或版本变了）的已启用模组发一次后台检查。
+    /// 已有缓存、正在检查、没有 UpdateKeys 的都不再发请求。
+    /// </summary>
+    internal void EnsureUpdateCheck(IReadOnlyList<ModRecord> mods)
+    {
+        try
+        {
+            var toCheck = new List<ModRecord>();
+            var keys = new List<(string Key, string UniqueId)>();
+            var seenUids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var mod in mods)
+            {
+                if (!mod.Enabled || mod.NotLoaded || mod.Broken)
+                {
+                    continue;
+                }
+
+                if (mod.UpdateKeys.Count == 0 || string.IsNullOrWhiteSpace(mod.UniqueId))
+                {
+                    continue;
+                }
+
+                var key = UpdateCacheKey(mod);
+                if (_updateCache.ContainsKey(key) || IsUpdatePending(mod) || !seenUids.Add(mod.UniqueId))
+                {
+                    continue;
+                }
+
+                toCheck.Add(mod);
+                keys.Add((key, mod.UniqueId));
+            }
+
+            if (toCheck.Count == 0)
+            {
+                return;
+            }
+
+            var task = ModUpdateClient.CheckAsync(toCheck);
+            _pendingUpdateChecks.Add(new PendingUpdateCheck { Task = task, Mods = keys });
+            _updateRevision++;
+        }
+        catch (Exception ex)
+        {
+            // 契约上 CheckAsync 不抛，这里只兜底，出错就当检查失败，不打扰游戏
+            Monitor.Log(Translate("log.updateFailed", new { message = ex.Message }), LogLevel.Warn);
+        }
+    }
+
+    /// <summary>手动重试某个模组：丢掉它的缓存再查一次。</summary>
+    internal void RetryUpdate(ModRecord mod)
+    {
+        _updateCache.Remove(UpdateCacheKey(mod));
+        _updateRevision++;
+        EnsureUpdateCheck(new[] { mod });
+    }
+
+    /// <summary>每 tick 在主线程收一次后台检查的结果（Task 的续体跑在线程池，不能去动 UI 状态）。</summary>
+    private void PollUpdateChecks()
+    {
+        if (_pendingUpdateChecks.Count == 0)
+        {
+            return;
+        }
+
+        for (var i = _pendingUpdateChecks.Count - 1; i >= 0; i--)
+        {
+            var pending = _pendingUpdateChecks[i];
+            if (!pending.Task.IsCompleted)
+            {
+                continue;
+            }
+
+            _pendingUpdateChecks.RemoveAt(i);
+            Dictionary<string, ModUpdateInfo>? results = null;
+            try
+            {
+                results = pending.Task.Result;
+            }
+            catch (Exception ex)
+            {
+                Monitor.Log(Translate("log.updateFailed", new { message = ex.Message }), LogLevel.Warn);
+            }
+
+            var available = 0;
+            foreach (var (key, uid) in pending.Mods)
+            {
+                var info = results is not null && results.TryGetValue(uid, out var found)
+                    ? found
+                    : new ModUpdateInfo { State = ModUpdateState.Failed };
+                _updateCache[key] = info;
+                if (info.State == ModUpdateState.Available)
+                {
+                    available++;
+                }
+            }
+
+            _updateRevision++;
+            Monitor.Log(
+                Translate("log.updateSummary", new { count = pending.Mods.Count, available }),
+                LogLevel.Info);
+        }
+    }
 
     private int CountPending(IEnumerable<ModRecord> mods)
     {
@@ -336,6 +473,9 @@ public sealed class ModEntry : Mod
             return;
         }
 
+        // 菜单关了：它自己的图片纹理、裁剪用的 SpriteBatch 都归它释放
+        closed.DisposeResources();
+
         var pending = PendingRestartCount;
         if (pending > 0)
         {
@@ -371,6 +511,33 @@ public sealed class ModEntry : Mod
                 return;
             }
 
+            // Esc 优先退搜索框 / 清筛选，最后才关菜单
+            if (e.Button == SButton.Escape)
+            {
+                if (!menu.HandleEscape())
+                {
+                    menu.CloseMenu();
+                }
+
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+
+            // 搜索框聚焦时：字母 / 数字 / 空格 / 退格归搜索框
+            if (menu.SearchFocused && menu.HandleSearchKey(e.Button))
+            {
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+
+            // 搜索框里按 Enter：先退出输入框，保留关键词
+            if (menu.SearchFocused && e.Button == SButton.Enter)
+            {
+                menu.LeaveSearch();
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+
             // 打开状态下再按同一个快捷键 = 关闭（与 Esc 并存）
             if (e.Button == _openKey)
             {
@@ -394,10 +561,6 @@ public sealed class ModEntry : Mod
                 case SButton.Enter:
                 case SButton.Space:
                     menu.ToggleSelected();
-                    Helper.Input.Suppress(e.Button);
-                    return;
-                case SButton.Escape:
-                    menu.CloseMenu();
                     Helper.Input.Suppress(e.Button);
                     return;
             }
@@ -425,6 +588,8 @@ public sealed class ModEntry : Mod
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
+        PollUpdateChecks();
+
         if (Game1.activeClickableMenu is TitleMenu)
         {
             _titleSeenTicks++;

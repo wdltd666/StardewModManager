@@ -30,9 +30,9 @@
 | **Summary**（一句话，≤ 250 字符） | `View, enable and disable your installed Stardew Valley mods from inside the game. No restart needed to browse; changes apply on next launch.` |
 | **Category** | `Modding Tools`（Nexus 分类树：Stardew Valley → Mods → Modding Tools） |
 | **Tags** | `Utility`、`User Interface`、`English`、`Chinese` |
-| **Requirements** | `SMAPI 4.0.0 or later`；游戏版本 `1.6+`（当前实测 1.6.x） |
-| **Version** | 与 `manifest.json` 的 `Version` 一致（当前 `1.0.2`） |
-| **Filename** | `ModManager-1.0.2.zip`（`scripts/package.sh` 的产物，直接上传） |
+| **Requirements** | `SMAPI 4.5.0 or later`；游戏版本 `1.6+`（当前实测 1.6.x） |
+| **Version** | 与 `manifest.json` 的 `Version` 一致（当前 `2.0.0`） |
+| **Filename** | `ModManager-2.0.0.zip`（`scripts/package.sh` 的产物，直接上传） |
 
 ### 包内容
 
@@ -44,11 +44,22 @@ ModManager/ModManager.Core.dll
 ModManager/manifest.json
 ModManager/config.json
 ModManager/README.md
-ModManager/i18n/default.json   ← 不能漏、不能打平
+ModManager/i18n/default.json   ← 12 种语言，不能漏、不能打平
 ModManager/i18n/zh.json
+ModManager/i18n/de.json
+ModManager/i18n/es.json
+ModManager/i18n/fr.json
+ModManager/i18n/hu.json
+ModManager/i18n/it.json
+ModManager/i18n/ja.json
+ModManager/i18n/ko.json
+ModManager/i18n/pt.json
+ModManager/i18n/ru.json
+ModManager/i18n/tr.json
 ```
 
 `i18n/` 缺了游戏里只剩 `(no translation: xxx)`；打平到根目录也不会被读取。
+共 17 个文件（5 个顶层文件 + 12 个语言文件）。
 欢迎社区提翻译 PR（新增语言的做法见 `README.md` 的「翻译」一节）。
 
 ### Description（英文版，放在前面给 N 网用户看）
@@ -58,18 +69,26 @@ Mod Manager lets you see every mod installed in your Mods folder and turn it on 
 without leaving the game.
 
 - Open from the title screen with the "Mods" button, or press F9 in-game.
-- Each row shows name, version, author, status and a toggle switch.
-- Click a row (or Enter/Space) to enable or disable it. Rows with missing dependencies,
-  disabled requirements or broken manifests are marked so you can spot them at a glance.
+- Two-pane menu: the left pane lists your mods with a search box and filters
+  (All / Updatable / Issues / Enabled / Disabled); the right pane shows details of the selected mod.
+- Each row shows name, author, version, status, a toggle switch and a `NEW version` badge when an
+  update is available. Click the checkbox (or press Enter/Space) to enable or disable it; click a
+  row to select it and show its details.
+- Details include the Nexus screenshot, author/version/type/UniqueID/path, enable/disable button,
+  Nexus/GitHub links, update status line, description, dependencies, content pack framework and a
+  list of problems. Rows with missing dependencies, disabled requirements or broken manifests are
+  marked so you can spot them at a glance.
+- Checks for updates through the SMAPI update API: shows the newest version and an "Update" button
+  that opens the download page in your default browser (no in-game download or install).
 - Changes apply on the next launch, because SMAPI only reads the Mods folder at startup.
 - Also adds `modmgr`, `modmgr_check`, `modmgr_enable` and `modmgr_disable` console commands.
 
-English and Simplified Chinese UI texts are included; the language follows the game setting.
+UI texts are available in 12 languages; the language follows the game setting.
 
-No zip installing, no auto-update checks, no network access. It only moves mod folders
-between Mods and Mods.disabled.
+Update checks and Nexus screenshots require network access. No zip installing and no in-game
+download: it only moves mod folders between Mods and Mods.disabled and opens links in your browser.
 
-Requirements: SMAPI 4.0.0+, Stardew Valley 1.6+.
+Requirements: SMAPI 4.5.0+, Stardew Valley 1.6+.
 ```
 
 ### Description（中文版，接在英文后面）
@@ -78,19 +97,21 @@ Requirements: SMAPI 4.0.0+, Stardew Valley 1.6+.
 游戏内查看、启用或停用已安装的星露谷模组：
 
 - 标题界面右上角「模组」按钮打开，或在游戏中按 F9。
-- 每行显示名称、版本、作者、状态和开关；缺前置、前置被禁用、清单损坏会用颜色标出。
-- 点一行（或 Enter / 空格）即时启停，改动在下次启动游戏时生效（SMAPI 只在启动时读 Mods）。
+- 左右双栏：左栏搜索 + 筛选（全部 / 可更新 / 有问题 / 已启用 / 已禁用）+ 模组列表，右栏是选中模组的详情。
+- 每行显示名称、作者·版本、状态、开关，有更新时显示绿色 `新 版本` 徽标；缺前置、前置被禁用、清单损坏会用颜色标出。
+- 点复选框（或 Enter / 空格）启停，点一行选中并在右栏看详情（Nexus 主图、简介、依赖、Nexus/GitHub 链接等），改动在下次启动游戏时生效（SMAPI 只在启动时读 Mods）。
+- 通过 SMAPI 更新 API 检查更新，显示最新版本与「去更新」按钮（打开浏览器下载页，不在游戏内下载或安装）。
 - 附带 `modmgr` / `modmgr_check` / `modmgr_enable` / `modmgr_disable` 控制台命令。
 
-不联网、不检查更新、不做 zip 安装，只做「查看 + 启停」，只移动 Mods 与 Mods.disabled 里的目录。
+界面支持 12 种语言，跟随游戏语言设置。更新检查和 Nexus 主图需要联网；不做 zip 安装、不在游戏内下载，只移动 Mods 与 Mods.disabled 里的目录并打开浏览器链接。
 
-前置：SMAPI 4.0.0+，游戏 1.6+。
+前置：SMAPI 4.5.0+，游戏 1.6+。
 ```
 
 ### 图片
 
-Nexus 首图建议 **1280×720**（16:9），内容：游戏内菜单打开、列表里同时有「正常 / 已禁用 / 有问题」
-三种状态的截图。可以从仓库 `shots/` 里挑；没有合适的就按「发布前还缺」清单补拍。
+Nexus 首图建议 **1280×720**（16:9），内容：游戏内双栏菜单打开，左栏列表里同时有「正常 / 已禁用 / 有问题」
+三种状态（带可更新徽标），右栏显示详情面板。可以从仓库 `shots/` 里挑；没有合适的就按「发布前还缺」清单补拍。
 
 ---
 
@@ -120,8 +141,8 @@ Nexus 首图建议 **1280×720**（16:9），内容：游戏内菜单打开、�
 
 ### Release
 
-- Tag：`v1.0.2`（与 manifest `Version` 一致）
-- Release 附件：**只上传 `dist/ModManager-1.0.2.zip`**，不要再套一层 zip 或附源码包
+- Tag：`v2.0.0`（与 manifest `Version` 一致）
+- Release 附件：**只上传 `dist/ModManager-2.0.0.zip`**，不要再套一层 zip 或附源码包
 - Release notes：至少写清「新增 / 修复 / 破坏性变更」；UniqueID 变更必须单独标红
 
 `.gitignore` 已经排除 `bin/`、`obj/`、`dist/`，别把构建产物提交进仓库。
@@ -137,28 +158,23 @@ Nexus 首图建议 **1280×720**（16:9），内容：游戏内菜单打开、�
 | 要求 | 本模组现状 |
 |---|---|
 | 游戏版本 **SDV 1.6.14+** | ✅ 1.6 实测通过 |
-| `manifest.json` 合规（Name/Author/Version/Description/UniqueID/EntryDll） | ✅ 字段齐全，`MinimumApiVersion` = 4.0.0 |
-| 有 **UpdateKeys** 才能做自动更新检查 | ❌ 暂缺，见下 |
+| `manifest.json` 合规（Name/Author/Version/Description/UniqueID/EntryDll） | ✅ 字段齐全，`MinimumApiVersion` = 4.5.0 |
+| 有 **UpdateKeys** 才能做自动更新检查 | ✅ 已有 `"UpdateKeys": [ "Nexus:56906" ]` |
 | 链接可公开访问（Nexus / GitHub） | 发布后补 |
 | 不修改游戏安装目录、无恶意行为 | ✅ 只移动 `Mods/` 下的模组目录 |
 
-### 为什么现在没有 `UpdateKeys`
+### UpdateKeys（已写入）
 
-`UpdateKeys` 常见形式：
+`UpdateKeys` 形式：
 
 ```json
-"UpdateKeys": [ "Nexus:12345" ]
+"UpdateKeys": [ "Nexus:56906" ]
 ```
 
-`12345` 是 **Nexus 页面 ID**，页面创建之前拿不到；现在写死或写错会让 SMAPI 的更新检查
-指向错误页面。因此：
-
-1. 先发布 Nexus 页面，拿到 URL 里的数字 ID（如 `nexusmods.com/stardewvalley/mods/12345` → `12345`）；
-2. 把 `"UpdateKeys": [ "Nexus:12345" ]` 加进 `Src/ModManager/manifest.json`；
-3. 重新构建、重打 zip、发一个 patch 版本。
-
+`56906` 是 **Nexus 页面 ID**。它同时驱动三件事：SMAPI 的自动更新检查、本模组菜单里的「去更新」与 Nexus 链接、
+以及菜单详情面板的 Nexus 主图抓取（`GitHub:owner/repo` 类型则生成 GitHub 链接）。Nexus 页面 ID 若变更，
+要同步改 `Src/ModManager/manifest.json` 并重新构建、重打 zip、发一个 patch 版本——写错会让更新检查与主图指向错误页面。
 SMAPI 收录本身**不要求** UpdateKeys；没有它也能被收录，只是用户不会收到自动更新提示。
-所以顺序是：先收录 → 再补 UpdateKeys → 之后每次发版都能自动提示更新。
 
 ---
 
@@ -184,15 +200,19 @@ SMAPI 收录本身**不要求** UpdateKeys；没有它也能被收录，只是�
 - [ ] **干净存档启动**：新建一个从未装过模组的存档，进游戏、开菜单、关菜单、存档退出，无红字报错。
 - [ ] **只装 SMAPI 启动**：`Mods/` 里只留 `ModManager`，SMAPI 控制台出现
       `[Mod Manager] 扫描到 1 个模组`，菜单能打开（空列表不崩）。
-- [ ] **50+ 模组滚动性能**：装 50 个以上模组，列表滚动到 300+ 行不卡顿、滚动条比例正确、
-      鼠标点击与键盘上下移动一致。
+- [ ] **50+ 模组滚动性能**：装 50 个以上模组，左栏列表与右栏详情各自滚动不卡顿、滚动条比例正确、
+      鼠标滚轮、点击与键盘上下移动一致；搜索框输入即时筛选，5 个筛选标签切换正确。
+- [ ] **选中与启停**：点一行只选中（右栏刷新）不启停；点复选框、`Enter`/`Space`、右栏启用/禁用按钮才启停；
+      `Esc` 三层顺序（退出搜索 → 清搜索与筛选 → 关菜单）正确；重开菜单搜索/筛选/选中重置。
+- [ ] **更新检查与主图**：联网时列表出现 `新 版本` 徽标、`可更新` 筛选可用、详情显示最新版本与「去更新」（点击打开默认浏览器）；
+      断网或接口不可用时显示「检查失败」/「暂无截图」，不影响扫描与启停。
 - [ ] **Windows 游戏运行中启停的失败提示**：游戏运行中尝试启停，应看到红字
       「请完全退出游戏后再试」，且目录没有被移动坏、下次启动模组仍在。
 - [ ] **config.json 损坏时不影响加载**：把 `Mods/ModManager/config.json` 改成非法 JSON
       （如 `{`），启动游戏：模组仍加载、菜单可用、日志给一条可读警告，不抛异常。
-- [ ] **zip 内容检查**：`unzip -l dist/ModManager-<version>.zip` 只有 5 个文件，无
+- [ ] **zip 内容检查**：`unzip -l dist/ModManager-<version>.zip` 共 17 个文件（5 个顶层文件 + 12 个 `i18n/*.json`），无
       `__MACOSX`、`.DS_Store`、`bin/`、`obj/`。
 - [ ] **manifest 检查**：解压后的 `manifest.json` 里 Author / UniqueID 是最终值（作者 `wdltd`、`UniqueID` 为 `wdltd.ModManager`），
-      `Description` 英文在前。
+      `Description` 英文在前，`Version` = `2.0.0`，`UpdateKeys` = `Nexus:56906`。
 - [ ] **README 截图更新**：`README.md` 里的界面截图与当前版本一致。
 - [ ] **Nexus 首图**：1280×720，能看清三种状态徽标。

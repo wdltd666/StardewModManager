@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
     SMAPI 入口项目。手写 HintPath 引用游戏 + SMAPI 程序集，不用 ModBuildConfig
@@ -9,7 +9,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <AssemblyName>ModManager</AssemblyName>
     <RootNamespace>ModManager</RootNamespace>
-    <Version>1.0.2</Version>
+    <Version>2.0.0</Version>
     <!-- 输出目录不叠 net6.0，方便 build.sh 直接取文件 -->
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- 让 Directory.Build.props 在游戏目录不存在时先报中文错误 -->
@@ -37,6 +37,11 @@
     </Reference>
     <Reference Include="MonoGame.Framework">
       <HintPath>$(GameDir)/MonoGame.Framework.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- 游戏自带的图片解码库（各平台都随游戏分发），解 Nexus 返回的 WebP；同样不拷进输出 -->
+    <Reference Include="SkiaSharp">
+      <HintPath>$(GameDir)/SkiaSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>
