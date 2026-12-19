@@ -80,6 +80,31 @@ def cmd_inspect(_args):
     print(json.dumps(data, ensure_ascii=False, indent=1)[:4000])
 
 
+def cmd_edit(args):
+    """改模组页 summary / description（只提交提供的字段）。"""
+    mod_id = resolve_mod_id()
+    body = {}
+    if args.summary:
+        body["summary"] = args.summary
+    if args.summary_file:
+        body["summary"] = open(args.summary_file, encoding="utf-8").read().strip()
+    if args.description_file:
+        body["description"] = open(args.description_file, encoding="utf-8").read().strip()
+    if not body:
+        print("没有要改的字段（--summary / --summary-file / --description-file 至少一个）")
+        sys.exit(2)
+    if "summary" in body and len(body["summary"]) > 350:
+        print("summary 超过 350 字符:", len(body["summary"]))
+        sys.exit(2)
+    st, p = _api("PATCH", f"/mods/{mod_id}", body)
+    _must("edit mod", st, p, ok=(200, 201, 204))
+    print("PATCH", st, "| fields:", ", ".join(body))
+    st, p = _api("GET", f"/mods/{mod_id}")
+    _must("get mod", st, p)
+    d = p["data"]
+    print("now: version", d.get("version"), "| description", len(d.get("description") or ""), "chars")
+
+
 def _upload_blob(file_path, filename):
     raw = open(file_path, "rb").read()
     md5_hex = hashlib.md5(raw).hexdigest()
@@ -180,6 +205,10 @@ def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("inspect")
+    ed = sub.add_parser("edit")
+    ed.add_argument("--summary", default="")
+    ed.add_argument("--summary-file", default="")
+    ed.add_argument("--description-file", default="")
     up = sub.add_parser("upload")
     up.add_argument("--file", required=True)
     up.add_argument("--version", required=True)
@@ -195,6 +224,8 @@ def main():
         sys.exit(2)
     if args.cmd == "inspect":
         cmd_inspect(args)
+    elif args.cmd == "edit":
+        cmd_edit(args)
     else:
         cmd_upload(args)
 

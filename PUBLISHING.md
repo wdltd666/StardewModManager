@@ -226,6 +226,8 @@ SMAPI 收录本身**不要求** UpdateKeys；没有它也能被收录，只是�
 - **脚本**：`scripts/nexus_upload.py`，只调 `https://api.nexusmods.com/v3`，key 走 `apikey` 请求头，**不会发给预签名上传地址**。
   - 查现有文件条目：`python3 scripts/nexus_upload.py inspect`
     （游戏固定 `stardewvalley`、页面固定 `56906`；返回 v3 mod id 与 `mod_files[].id`）
+  - 改页面摘要/描述：`python3 scripts/nexus_upload.py edit --summary "<≤350 字符>" --description-file nexus/description-<ver>.txt`
+    （description 用页面编辑器同一套 BBCode/纯文本；只提交提供的字段；`summary` 上限 350）
   - 发版上传：
     `python3 scripts/nexus_upload.py upload --file dist/ModManager-<ver>.zip --file-id 8585121 --version <ver> --name "ModManager <ver>" --description "<≤255 字符>" --changelog-file nexus/changelog-<ver>.txt`
 - **流程**：`POST /v3/uploads` → PUT 到 presigned URL → `POST /v3/uploads/{id}/finalise` → 轮询 `state=available`
